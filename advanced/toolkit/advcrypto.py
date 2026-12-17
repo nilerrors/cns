@@ -20,13 +20,18 @@ advanced cheatsheet.
 """
 
 from __future__ import annotations
-import re, hmac, hashlib, base64, json, struct
+import re, hmac, hashlib, base64, json, struct, os
+import Crypto.Util.number as numbers
 
 # =============================================================================
 # 1. SMALL HELPERS
 # =============================================================================
 
 FLAG_RE = re.compile(rb"[A-Za-z0-9_]{2,15}\{[^}\n]{1,200}\}")
+
+
+def sd_to_bytes(s):
+    return numbers.long_to_bytes(int(s))
 
 
 def find_flag(data):
@@ -654,6 +659,49 @@ def jwt_alg_confusion(payload: dict, rsa_public_key_pem: bytes, header: dict = N
 
 
 # =============================================================================
+# 8. PASSWORD-SEALED CONFIG  (AES-256-GCM, PBKDF2-SHA256 key)
+# =============================================================================
+
+CONFIG_KDF_ITERATIONS = 200_000
+
+
+def seal_with_password(password, obj, iterations: int = CONFIG_KDF_ITERATIONS) -> dict:
+    """Encrypt a JSON-serialisable dict with a password-derived AES-256-GCM key.
+
+    Key = PBKDF2-HMAC-SHA256(password, random 16-byte salt, `iterations`).
+    A fresh 12-byte nonce is used each call. Returns a plain dict you can dump to
+    JSON (salt/nonce/ciphertext are base64). Decrypt with open_with_password and
+    the SAME password. Wrong password => GCM tag check fails (ValueError)."""
+    if isinstance(password, str):
+        password = password.encode()
+    salt = os.urandom(16)
+    nonce = os.urandom(12)
+    key = hashlib.pbkdf2_hmac("sha256", password, salt, iterations, 32)
+    ct = aes_gcm_encrypt(key, nonce, json.dumps(obj, separators=(",", ":")).encode())
+    return {"v": 1, "kdf": "pbkdf2-sha256", "iterations": iterations,
+            "salt": base64.b64encode(salt).decode(),
+            "nonce": base64.b64encode(nonce).decode(),
+            "ct": base64.b64encode(ct).decode()}
+
+
+def open_with_password(password, blob: dict):
+    """Reverse of seal_with_password: returns the dict. Raises ValueError on a
+    wrong password or a tampered file (authenticated encryption)."""
+    if isinstance(password, str):
+        password = password.encode()
+    salt = base64.b64decode(blob["salt"])
+    nonce = base64.b64decode(blob["nonce"])
+    ct = base64.b64decode(blob["ct"])
+    iterations = int(blob.get("iterations", CONFIG_KDF_ITERATIONS))
+    key = hashlib.pbkdf2_hmac("sha256", password, salt, iterations, 32)
+    try:
+        pt = aes_gcm_decrypt(key, nonce, ct)
+    except ValueError:
+        raise ValueError("wrong password or corrupted file")
+    return json.loads(pt.decode())
+
+
+# =============================================================================
 # self-test
 # =============================================================================
 
@@ -683,4 +731,12 @@ if __name__ == "__main__":
     assert dg.hex() == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", dg.hex()
     msg, tag, _ = sha256_length_extension(b"user", sha256(b"SECRETuser"), b"admin", 6)
     assert tag == sha256(b"SECRET" + msg)
+    # password sealing round-trip
+    blob = seal_with_password("hunter2", {"model": "m", "api_key": "k"}, iterations=1000)
+    assert open_with_password("hunter2", blob) == {"model": "m", "api_key": "k"}
+    try:
+        open_with_password("wrong", blob)
+        raise AssertionError("wrong password accepted")
+    except ValueError:
+        pass
     print("  all asserts passed")

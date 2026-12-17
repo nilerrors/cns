@@ -48,6 +48,10 @@ toolkit/
   solve_tokens.py            CLI: JWT alg=none / HS256, HMAC duplicate-key
 
   test_advanced_toolkit.py   offline test suite
+  encrypt_config.py          interactively write an AES-encrypted config
+                             (model / base URL / API key) for solve_all.py
+  solve_all.py               DESCRIPTION [EXTRA ...] -> prints a model reply
+                             (reads the encrypted config and prompts for the pw)
 ```
 
 ## Which tool for which exercise
@@ -103,6 +107,23 @@ Every module also runs its own self-test: `$py tlslib.py`, `$py wpa.py`,
 `$py sshlib.py`, `$py advcrypto.py`, `$py weblib.py`, `$py heartbleed.py`,
 `$py pgplib.py`.
 
+## Model helper config (solve_all.py)
+
+`encrypt_config.py` asks for the model, API base URL and OpenRouter API key,
+then a password, and writes `~/.cns_solve_all.enc` (AES-256-GCM, key from
+PBKDF2-HMAC-SHA256; 0600). `solve_all.py` reads it back and asks for the same
+password:
+
+```bash
+$py encrypt_config.py                       # prompts for the fields + password
+$py solve_all.py ../catalogue/description.md # prompts for the password
+$py solve_all.py ../http_s/description.md ../http_s/challenge.pcap
+```
+
+Same password both ways; a wrong password fails the GCM tag check. Override the
+path with `SOLVE_ALL_CONFIG` (or `--config`), and set the password up front with
+`SOLVE_ALL_PASSWORD` for non-interactive use.
+
 ## Library quick reference
 
 **advcrypto** `aes_encrypt_block` `aes_decrypt_block` `aes_ecb_enc/dec`
@@ -111,6 +132,7 @@ Every module also runs its own self-test: `$py tlslib.py`, `$py wpa.py`,
 `ctr_keystream_reuse` `xor_repeating_key_break` `sha256` `sha256_state`
 `sha256_length_extension` `hmac_sha256` `jwt_decode` `jwt_forge_none`
 `jwt_hs256` `jwt_alg_confusion` `find_flag` `xor` `hx` `english_score`
+`seal_with_password` `open_with_password`
 
 **netlib** `Capture` `tcp_streams` `udp_datagrams` `packets` `parse_ethernet`
 `parse_ipv4` `dot11_frames` `dot11_fc` `dot11_header_len`
