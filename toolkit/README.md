@@ -5,8 +5,10 @@ are allowed in the session; LLMs are not. This is the prepared code.
 
 Lives at `sessions/toolkit/` so it can grow across sessions. Today it covers
 **asymmetric encryption** (RSA, ElGamal, DSA / signatures, Diffie-Hellman,
-discrete log, key distribution); add modules alongside `cnscrypto.py` for the
-symmetric / hashing / MAC topics when preparing hacking session 3.
+discrete log, key distribution). The symmetric / hashing / MAC and the advanced
+network topics (TLS, WPA2, SSH, OpenPGP, HTTP) live in the companion toolkit
+`../advanced/toolkit/` (`advcrypto`, `netlib`, `tlslib`, `wpa`, `sshlib`,
+`pgplib`, `weblib` + their `solve_*.py` CLIs) prepared for the final session.
 
 The asymmetric parts are verified against the already-solved exercises in
 `../asymmetric_encryption/{rsa,elgamal,digital_signatures}` — the toolkit

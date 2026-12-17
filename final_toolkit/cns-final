@@ -1,0 +1,6 @@
+#!/usr/bin/env python3
+"""Run the final toolkit from a source checkout without installing it."""
+
+from finalkit.cli import main
+
+raise SystemExit(main())

@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cns-final-toolkit"
+version = "1.0.0"
+description = "Offline-first solvers for the CNS final advanced hacking session"
+requires-python = ">=3.10"
+dependencies = [
+    "cryptography",
+    "pycryptodome",
+    "requests",
+]
+
+[project.optional-dependencies]
+pcap = ["scapy"]
+length-extension = ["hashpumpy"]
+test = ["pytest", "scapy", "hashpumpy"]
+
+[project.scripts]
+cns-final = "finalkit.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["finalkit*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+asyncio_default_fixture_loop_scope = "function"

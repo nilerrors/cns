@@ -1,0 +1,10 @@
+Archive notice
+==============
+
+Three excerpts were attached to this notice. One of them was
+modified after its detached signature was created.
+
+Do not trust the filenames or the ordering. Verify every
+.sig with archivist.asc, discard archives whose signature is
+bad, then concatenate the FLAG_PART values of the valid
+archives in numeric order.
